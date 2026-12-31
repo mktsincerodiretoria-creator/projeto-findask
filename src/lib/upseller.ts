@@ -30,28 +30,41 @@ async function getToken(): Promise<string> {
   throw new Error("UPSELLER_API_TOKEN nao configurado. Va em Configuracoes para adicionar o token.");
 }
 
-async function upsellerPost(endpoint: string, body: Record<string, unknown> = {}) {
+async function upsellerPost(endpoint: string, body: Record<string, unknown> = {}, retries = 3) {
   const token = await getToken();
-  const response = await fetch(`${UPSELLER_API}${endpoint}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Upseller-Api-Token": token,
-      "X-Upseller-Language": "pt",
-    },
-    body: JSON.stringify(body),
-  });
 
-  if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    throw new Error(`UpSeller API ${response.status}: ${text.substring(0, 200)}`);
+  for (let attempt = 0; attempt < retries; attempt++) {
+    const response = await fetch(`${UPSELLER_API}${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Upseller-Api-Token": token,
+        "X-Upseller-Language": "pt",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      if (response.status === 429 && attempt < retries - 1) {
+        await new Promise(r => setTimeout(r, 3000 * (attempt + 1)));
+        continue;
+      }
+      throw new Error(`UpSeller API ${response.status}: ${text.substring(0, 200)}`);
+    }
+
+    const data = await response.json();
+    if (data.code === 5000 && attempt < retries - 1) {
+      await new Promise(r => setTimeout(r, 3000 * (attempt + 1)));
+      continue;
+    }
+    if (data.code !== 0) {
+      throw new Error(`UpSeller error: ${data.message || JSON.stringify(data)}`);
+    }
+    return data.data;
   }
 
-  const data = await response.json();
-  if (data.code !== 0) {
-    throw new Error(`UpSeller error: ${data.message || JSON.stringify(data)}`);
-  }
-  return data.data;
+  throw new Error("UpSeller: limite de taxa excedido apos retries");
 }
 
 async function upsellerGet(endpoint: string) {
