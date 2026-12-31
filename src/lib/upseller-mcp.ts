@@ -89,44 +89,50 @@ async function callTool(toolName: string, args: Record<string, unknown> = {}) {
 
 // === Data Module Tools (MCP-only, have sales/margin data) ===
 
-export async function mcpSalesByDate(startDate: string, endDate: string, storeId?: string) {
-  const args: Record<string, unknown> = { start_date: startDate, end_date: endDate };
-  if (storeId) args.store_id = storeId;
-  return callTool("query_sales_by_date", args);
+export async function mcpSalesByDate(beginDate: string, endDate: string, shopIdList?: number[]) {
+  const args: Record<string, unknown> = { beginDate, endDate };
+  if (shopIdList) args.shopIdList = shopIdList;
+  return callTool("page_sales_performance_by_date", args);
 }
 
-export async function mcpSalesByStore(startDate: string, endDate: string) {
-  return callTool("query_sales_by_store", { start_date: startDate, end_date: endDate });
+export async function mcpSalesByStore(beginDate: string, endDate: string) {
+  return callTool("page_sales_performance_by_shop", { beginDate, endDate, pageNum: 1, pageSize: 50 });
 }
 
-export async function mcpSalesByProduct(startDate: string, endDate: string, storeId?: string) {
-  const args: Record<string, unknown> = { start_date: startDate, end_date: endDate };
-  if (storeId) args.store_id = storeId;
-  return callTool("query_sales_by_product", args);
+export async function mcpSalesByProduct(beginDate: string, endDate: string, shopIdList?: number[]) {
+  const args: Record<string, unknown> = { beginDate, endDate, pageNum: 1, pageSize: 50 };
+  if (shopIdList) args.shopIdList = shopIdList;
+  return callTool("page_product_sales_by_product", args);
 }
 
-export async function mcpSalesBySku(startDate: string, endDate: string, sku?: string) {
-  const args: Record<string, unknown> = { start_date: startDate, end_date: endDate };
+export async function mcpSalesBySku(beginDate: string, endDate: string, sku?: string) {
+  const args: Record<string, unknown> = { beginDate, endDate, pageNum: 1, pageSize: 50 };
   if (sku) args.sku = sku;
-  return callTool("query_sales_by_sku", args);
+  return callTool("page_product_sales_by_product_sku", args);
 }
 
 export async function mcpSlowMoving() {
-  return callTool("query_slow_moving", {});
+  return callTool("page_warehouse_unsold_sales", { pageNum: 1, pageSize: 50 });
 }
 
 export async function mcpStores() {
-  return callTool("query_store_list", {});
+  return callTool("page_shops", { pageNum: 1, pageSize: 50 });
 }
 
 export async function mcpOrderDetail(orderId: string) {
-  return callTool("get_order_detail", { order_id: orderId });
+  return callTool("get_order_detail", { order_id: orderId, include_infos: ["order_info", "product_list", "shipping_info", "payment_info"] });
 }
 
-export async function mcpInventorySku(warehouseIds: string[], skuList?: string[]) {
-  const args: Record<string, unknown> = { warehouse_id_list: warehouseIds };
-  if (skuList) args.sku_list = skuList;
-  return callTool("query_inventory_sku", args);
+export async function mcpInventorySku(warehouseIds: string[]) {
+  return callTool("page_warehouse_sku_inventory_list", { warehouseIdList: warehouseIds, pageSize: 100, pageNum: 1 });
+}
+
+export async function mcpWarehouses() {
+  return callTool("get_warehouse_list_by_puid", { warehouseType: "ALL" });
+}
+
+export async function mcpOrderList(params: { page_number?: number; page_size?: number; platform?: string; store_id?: string; order_create_time_after?: number; order_create_time_before?: number }) {
+  return callTool("get_order_list", params);
 }
 
 export async function mcpListTools() {
