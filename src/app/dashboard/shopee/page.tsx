@@ -98,25 +98,14 @@ export default function ShopeePage() {
 
   async function handleShopeeSync() {
     setSyncingShopee(true);
-    setSyncMsg("Sincronizando Shopee...");
+    setSyncMsg("Sincronizando via UpSeller...");
     try {
-      const res = await fetch("/api/sync/shopee", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      const contentType = res.headers.get("content-type") || "";
-      if (contentType.includes("application/json")) {
-        const data = await res.json();
-        if (data.results) {
-          const total = data.results.reduce((s: number, r: {recordsSynced?: number}) => s + (r.recordsSynced || 0), 0);
-          const failed = data.results.filter((r: {status: string}) => r.status === "failed");
-          if (failed.length > 0) {
-            setSyncMsg(`Erro: ${failed.map((f: {error?: string}) => f.error).join(", ")}`);
-          } else {
-            setSyncMsg(`Sincronizado! ${total} registros.`);
-          }
-        } else if (data.error) {
-          setSyncMsg(`Erro: ${data.error}`);
-        }
+      const res = await fetch("/api/sync/upseller", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const data = await res.json().catch(() => ({}));
+      if (data.success) {
+        setSyncMsg(`Sincronizado! ${data.ordersSynced || 0} pedidos de ${data.stores || 0} lojas.`);
       } else {
-        setSyncMsg(`Erro: resposta invalida do servidor (${res.status})`);
+        setSyncMsg(`Erro: ${data.error || "Falha na sincronizacao"}`);
       }
       fetchData(dateRange.from, dateRange.to);
     } catch (e) {

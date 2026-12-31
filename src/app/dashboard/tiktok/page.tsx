@@ -91,7 +91,7 @@ export default function TikTokPage() {
 
   async function handleSync() {
     try {
-      await fetch("/api/sync/tiktok", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      await fetch("/api/sync/upseller", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       fetchData(dateRange.from, dateRange.to);
     } catch (e) { console.error(e); }
   }

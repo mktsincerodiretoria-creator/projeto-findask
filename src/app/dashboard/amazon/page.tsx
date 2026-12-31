@@ -82,7 +82,7 @@ export default function AmazonPage() {
 
   async function handleSync() {
     try {
-      await fetch("/api/sync/amazon", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      await fetch("/api/sync/upseller", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       fetchData(dateRange.from, dateRange.to);
     } catch (e) { console.error(e); }
   }
