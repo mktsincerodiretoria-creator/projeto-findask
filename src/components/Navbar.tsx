@@ -28,6 +28,7 @@ const menuGroups = [
       { name: "Analista Senior", href: "/analista", icon: "🧠" },
       { name: "Gestao de Compras", href: "/estoque", icon: "🛒" },
       { name: "Custos / SKU", href: "/custos", icon: "💰" },
+      { name: "UpSeller", href: "/upseller", icon: "🔌" },
     ],
   },
   {
@@ -65,6 +66,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={item.href === "/upseller" ? false : undefined}
                   className={cn(
                     "flex items-center gap-3 px-4 py-2.5 text-sm transition-colors mx-2 rounded-lg",
                     pathname === item.href
@@ -112,6 +114,7 @@ export default function Navbar() {
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={item.href === "/upseller" ? false : undefined}
                       onClick={() => setMenuOpen(false)}
                       className={cn(
                         "flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
