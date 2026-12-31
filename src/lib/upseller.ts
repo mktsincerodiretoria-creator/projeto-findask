@@ -1,17 +1,42 @@
+import { prisma } from "@/lib/prisma";
+
 const UPSELLER_API = "https://openapi.upseller.com";
 
-function getToken(): string {
-  const token = process.env.UPSELLER_API_TOKEN;
-  if (!token) throw new Error("UPSELLER_API_TOKEN nao configurado");
-  return token;
+let cachedToken: string | null = null;
+let cacheTime = 0;
+
+async function getToken(): Promise<string> {
+  // 1. Env var always takes priority
+  if (process.env.UPSELLER_API_TOKEN) {
+    return process.env.UPSELLER_API_TOKEN;
+  }
+
+  // 2. Check DB (cached for 60s)
+  if (cachedToken && Date.now() - cacheTime < 60_000) {
+    return cachedToken;
+  }
+
+  try {
+    const setting = await prisma.setting.findUnique({ where: { key: "upseller_token" } });
+    if (setting?.value) {
+      cachedToken = setting.value;
+      cacheTime = Date.now();
+      return setting.value;
+    }
+  } catch {
+    // DB not available, fall through
+  }
+
+  throw new Error("UPSELLER_API_TOKEN nao configurado. Va em Configuracoes para adicionar o token.");
 }
 
 async function upsellerPost(endpoint: string, body: Record<string, unknown> = {}) {
+  const token = await getToken();
   const response = await fetch(`${UPSELLER_API}${endpoint}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Upseller-Api-Token": getToken(),
+      "X-Upseller-Api-Token": token,
       "X-Upseller-Language": "pt",
     },
     body: JSON.stringify(body),
@@ -30,10 +55,11 @@ async function upsellerPost(endpoint: string, body: Record<string, unknown> = {}
 }
 
 async function upsellerGet(endpoint: string) {
+  const token = await getToken();
   const response = await fetch(`${UPSELLER_API}${endpoint}`, {
     method: "GET",
     headers: {
-      "X-Upseller-Api-Token": getToken(),
+      "X-Upseller-Api-Token": token,
       "X-Upseller-Language": "pt",
     },
   });

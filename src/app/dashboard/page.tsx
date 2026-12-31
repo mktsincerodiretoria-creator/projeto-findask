@@ -146,7 +146,7 @@ export default function DashboardPage() {
         <>
           {/* Metricas gerais - dados reais das vendas */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <MetricCard title="Faturamento" value={totals.revenue} subtitle="ML + Shopee + TikTok" icon="💰" />
+            <MetricCard title="Faturamento" value={totals.revenue} subtitle="Todas as lojas (UpSeller)" icon="💰" />
             <MetricCard title="(-) Custo" value={totals.cost} icon="📦" />
             <MetricCard title={`(-) Impostos (${taxRate}%)`} value={totals.tax} icon="🏛️" />
             <MetricCard title="(-) Tarifas" value={totals.fee} icon="💳" />

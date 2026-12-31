@@ -49,10 +49,10 @@ export default function Navbar() {
       <aside className="hidden md:flex flex-col fixed left-0 top-0 h-screen w-56 bg-gray-900 text-white z-50 overflow-y-auto">
         <div className="p-4 border-b border-gray-800">
           <Link href="/dashboard" className="font-bold text-xl block">
-            <span className="text-blue-400">Fin</span>
-            <span className="text-green-400">Dash</span>
+            <span className="text-blue-400">Find</span>
+            <span className="text-green-400">Ask</span>
           </Link>
-          <p className="text-xs text-gray-500 mt-1">Dashboard Multi-Plataforma</p>
+          <p className="text-xs text-gray-500 mt-1">Painel Multi-Plataforma via UpSeller</p>
         </div>
 
         <nav className="flex-1 py-2">
@@ -81,7 +81,7 @@ export default function Navbar() {
         </nav>
 
         <div className="p-4 border-t border-gray-800">
-          <p className="text-xs text-gray-600">FinDash v1.0</p>
+          <p className="text-xs text-gray-600">FindAsk v2.0</p>
         </div>
       </aside>
 
@@ -89,8 +89,8 @@ export default function Navbar() {
       <nav className="md:hidden bg-gray-900 text-white sticky top-0 z-50">
         <div className="flex items-center justify-between px-4 h-14">
           <Link href="/dashboard" className="font-bold text-xl">
-            <span className="text-blue-400">Fin</span>
-            <span className="text-green-400">Dash</span>
+            <span className="text-blue-400">Find</span>
+            <span className="text-green-400">Ask</span>
           </Link>
           <button onClick={() => setMenuOpen(!menuOpen)} className="p-2 rounded-lg hover:bg-gray-800">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

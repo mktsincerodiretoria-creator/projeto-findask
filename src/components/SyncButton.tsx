@@ -1,15 +1,6 @@
 "use client";
 import { useState } from "react";
 
-interface SyncResult {
-  accountId: string;
-  nickname?: string;
-  status: string;
-  recordsSynced?: number;
-  error?: string;
-  partial?: boolean;
-}
-
 interface SyncButtonProps {
   accountId?: string;
   onSyncComplete?: () => void;
@@ -29,7 +20,7 @@ export default function SyncButton({ accountId, onSyncComplete }: SyncButtonProp
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 65000);
 
-      const response = await fetch("/api/sync/mercadolivre", {
+      const response = await fetch("/api/sync/upseller", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(accountId ? { accountId } : {}),
@@ -53,7 +44,7 @@ export default function SyncButton({ accountId, onSyncComplete }: SyncButtonProp
         return;
       }
 
-      let data: { results?: SyncResult[]; error?: string };
+      let data: { success?: boolean; stores?: number; ordersSynced?: number; costsSynced?: number; storeNames?: string[]; error?: string };
       try {
         data = await response.json();
       } catch {
@@ -62,35 +53,20 @@ export default function SyncButton({ accountId, onSyncComplete }: SyncButtonProp
         return;
       }
 
-      if (response.ok && data.results) {
-        const results = data.results;
-        const failed = results.filter((r) => r.status === "failed");
-        const totalSynced = results.reduce((sum, r) => sum + (r.recordsSynced || 0), 0);
-
-        if (failed.length > 0 && failed.length === results.length) {
-          setIsError(true);
-          const firstError = failed[0]?.error || "";
-          if (firstError.includes("ML_CLIENT_SECRET") || firstError.includes("client_secret")) {
-            setStatus("ML_CLIENT_SECRET nao configurado. Adicione nas variaveis de ambiente.");
-          } else if (firstError.includes("Token refresh failed")) {
-            setStatus("Token expirado. Reconecte sua conta ML em Contas.");
-          } else {
-            setStatus(`Erro: ${firstError.substring(0, 150)}`);
-          }
-        } else if (results.length === 0) {
-          setIsError(true);
-          setStatus("Nenhuma conta ML ativa. Configure em Contas.");
-        } else {
-          const hasPartial = results.some((r) => r.partial);
-          setIsError(false);
-          const msg = `Sincronizado! ${totalSynced} registros.`;
-          const partialMsg = hasPartial ? " Clique novamente para continuar sincronizando." : "";
-          setStatus(failed.length > 0 ? `${msg} (${failed.length} conta(s) com erro)${partialMsg}` : `${msg}${partialMsg}`);
-        }
+      if (response.ok && data.success) {
+        setIsError(false);
+        setStatus(
+          `Sincronizado via UpSeller! ${data.ordersSynced || 0} pedidos, ${data.costsSynced || 0} custos, ${data.stores || 0} lojas.`
+        );
         onSyncComplete?.();
       } else {
         setIsError(true);
-        setStatus(`Erro: ${data.error || "Resposta inesperada."}`);
+        const errorMsg = data.error || "Resposta inesperada.";
+        if (errorMsg.includes("UPSELLER_API_TOKEN") || errorMsg.includes("token")) {
+          setStatus("Token UpSeller nao configurado. Va em Configuracoes para adicionar.");
+        } else {
+          setStatus(`Erro: ${errorMsg.substring(0, 150)}`);
+        }
       }
     } catch (error) {
       setIsError(true);
@@ -125,7 +101,7 @@ export default function SyncButton({ accountId, onSyncComplete }: SyncButtonProp
             Sincronizando...
           </span>
         ) : (
-          "Sincronizar Vendas"
+          "Sincronizar UpSeller"
         )}
       </button>
       {status && (

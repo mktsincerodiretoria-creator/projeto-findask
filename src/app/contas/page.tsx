@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import SyncButton from "@/components/SyncButton";
 
 interface AccountData {
@@ -30,29 +29,6 @@ const platformLabels: Record<string, { name: string; icon: string; color: string
   AMAZON: { name: "Amazon", icon: "📦", color: "bg-orange-100 border-orange-300" },
 };
 
-function StatusMessages() {
-  const searchParams = useSearchParams();
-  const error = searchParams.get("error");
-  const mlConnected = searchParams.get("ml_connected");
-
-  return (
-    <>
-      {error && (
-        <div className="bg-red-50 border border-red-300 rounded-lg p-4">
-          <p className="text-red-800 font-semibold">Erro ao conectar:</p>
-          <p className="text-red-600 text-sm mt-1">{decodeURIComponent(error)}</p>
-        </div>
-      )}
-      {mlConnected && (
-        <div className="bg-green-50 border border-green-300 rounded-lg p-4">
-          <p className="text-green-800 font-semibold">Mercado Livre conectado com sucesso!</p>
-          <p className="text-green-600 text-sm mt-1">Agora clique em &quot;Sincronizar Vendas&quot; para importar seus dados.</p>
-        </div>
-      )}
-    </>
-  );
-}
-
 export default function ContasPage() {
   const [accounts, setAccounts] = useState<AccountData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,39 +55,15 @@ export default function ContasPage() {
         <h1 className="text-2xl font-bold text-gray-900">Contas Conectadas</h1>
       </div>
 
-      <Suspense fallback={null}>
-        <StatusMessages />
-      </Suspense>
-
-      {/* Botao para conectar ML */}
+      {/* Sincronizar UpSeller */}
       <div className="bg-white rounded-lg border p-6">
-        <h2 className="text-lg font-semibold mb-3">Conectar Marketplace</h2>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href="/api/auth/mercadolivre"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold rounded-lg transition-colors"
-          >
-            🟡 Conectar Mercado Livre
-          </a>
-          <a
-            href="/api/auth/shopee"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg transition-colors"
-          >
-            🧡 Conectar Shopee
-          </a>
-          <a
-            href="/api/auth/tiktok"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gray-800 hover:bg-gray-900 text-white font-semibold rounded-lg transition-colors"
-          >
-            🎵 Conectar TikTok Shop
-          </a>
-          <a
-            href="/api/auth/amazon"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition-colors"
-          >
-            📦 Conectar Amazon
-          </a>
-        </div>
+        <h2 className="text-lg font-semibold mb-1">Sincronizar via UpSeller</h2>
+        <p className="text-sm text-gray-500 mb-4">
+          Todas as lojas (Mercado Livre, Shopee, TikTok Shop, Amazon) sao sincronizadas
+          automaticamente pelo UpSeller. Configure o token em{" "}
+          <a href="/configuracoes" className="text-blue-600 underline">Configuracoes</a>.
+        </p>
+        <SyncButton onSyncComplete={fetchAccounts} />
       </div>
 
       {/* Lista de contas */}
@@ -124,7 +76,7 @@ export default function ContasPage() {
         <div className="bg-white rounded-lg border p-8 text-center">
           <p className="text-gray-500 text-lg mb-2">Nenhuma conta conectada</p>
           <p className="text-gray-400 text-sm">
-            Clique em &quot;Conectar Mercado Livre&quot; acima para comecar.
+            Clique em &quot;Sincronizar UpSeller&quot; acima para importar suas lojas.
           </p>
         </div>
       ) : (
