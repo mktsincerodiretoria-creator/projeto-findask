@@ -83,6 +83,17 @@ export default function DashboardPage() {
     fetchData(from, to);
   }
 
+  // Tax rate (user configurable, default 10.7%)
+  const taxRate = 10.7;
+
+  // Platform fee estimates (standard marketplace rates)
+  const feeRates: Record<string, number> = {
+    mercado: 16, // ML ~16% (tarifa + frete vendedor)
+    shopee: 20,  // Shopee ~20% (comissao + taxa + frete)
+    tiktok: 15,  // TikTok ~15% (comissao + frete)
+    amazon: 18,  // Amazon ~18% (referral + FBA)
+  };
+
   // Aggregate totals
   const totalSales = stores.reduce((s, st) => s + st.validSales, 0);
   const totalOrders = stores.reduce((s, st) => s + st.validOrders, 0);
@@ -90,17 +101,28 @@ export default function DashboardPage() {
   const totalCustomers = stores.reduce((s, st) => s + st.customers, 0);
   const avgTicket = totalOrders > 0 ? totalSales / totalOrders : 0;
 
-  // Group by platform
-  const byPlatform: Record<string, { sales: number; orders: number; cancelled: number; customers: number; stores: string[] }> = {};
+  // Group by platform with estimated costs
+  const byPlatform: Record<string, { sales: number; orders: number; cancelled: number; customers: number; stores: string[]; tax: number; fees: number; margin: number }> = {};
   for (const store of stores) {
     const p = store.platform;
-    if (!byPlatform[p]) byPlatform[p] = { sales: 0, orders: 0, cancelled: 0, customers: 0, stores: [] };
+    if (!byPlatform[p]) byPlatform[p] = { sales: 0, orders: 0, cancelled: 0, customers: 0, stores: [], tax: 0, fees: 0, margin: 0 };
+    const storeTax = store.validSales * (taxRate / 100);
+    const storeFees = store.validSales * ((feeRates[p] || 16) / 100);
+    const storeMargin = store.validSales - storeTax - storeFees;
     byPlatform[p].sales += store.validSales;
     byPlatform[p].orders += store.validOrders;
     byPlatform[p].cancelled += store.canceledOrders;
     byPlatform[p].customers += store.customers;
+    byPlatform[p].tax += storeTax;
+    byPlatform[p].fees += storeFees;
+    byPlatform[p].margin += storeMargin;
     byPlatform[p].stores.push(store.shopName);
   }
+
+  const totalTax = Object.values(byPlatform).reduce((s, p) => s + p.tax, 0);
+  const totalFees = Object.values(byPlatform).reduce((s, p) => s + p.fees, 0);
+  const totalMargin = totalSales - totalTax - totalFees;
+  const marginPct = totalSales > 0 ? (totalMargin / totalSales) * 100 : 0;
 
   return (
     <div className="space-y-6">
@@ -132,30 +154,43 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          {/* Totals */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {/* Main metrics */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white rounded-xl border-2 border-green-200 p-5">
               <p className="text-xs text-gray-500 font-medium uppercase">Faturamento</p>
               <p className="text-2xl font-bold text-gray-900 mt-1">{formatCurrency(totalSales)}</p>
-              <p className="text-xs text-gray-400 mt-1">{stores.length} lojas ativas</p>
+              <p className="text-xs text-gray-400 mt-1">{totalOrders} pedidos | {stores.length} lojas</p>
             </div>
             <div className="bg-white rounded-xl border p-5">
-              <p className="text-xs text-gray-500 font-medium uppercase">Pedidos Validos</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{totalOrders}</p>
-              <p className="text-xs text-red-400 mt-1">{totalCancelled} cancelados</p>
+              <p className="text-xs text-gray-500 font-medium uppercase">(-) Impostos ({taxRate}%)</p>
+              <p className="text-2xl font-bold text-red-600 mt-1">{formatCurrency(totalTax)}</p>
             </div>
             <div className="bg-white rounded-xl border p-5">
+              <p className="text-xs text-gray-500 font-medium uppercase">(-) Tarifas + Frete (est.)</p>
+              <p className="text-2xl font-bold text-red-600 mt-1">{formatCurrency(totalFees)}</p>
+              <p className="text-xs text-gray-400 mt-1">ML~16% Shopee~20% TT~15%</p>
+            </div>
+            <div className={`bg-white rounded-xl border-2 p-5 ${totalMargin >= 0 ? "border-green-300" : "border-red-300"}`}>
+              <p className="text-xs text-gray-500 font-medium uppercase">= Margem Estimada</p>
+              <p className={`text-2xl font-bold mt-1 ${totalMargin >= 0 ? "text-green-600" : "text-red-600"}`}>{formatCurrency(totalMargin)}</p>
+              <p className="text-xs text-gray-400 mt-1">{marginPct.toFixed(1)}% (sem custo produto)</p>
+            </div>
+          </div>
+
+          {/* Secondary metrics */}
+          <div className="grid grid-cols-3 md:grid-cols-3 gap-4">
+            <div className="bg-white rounded-xl border p-4">
               <p className="text-xs text-gray-500 font-medium uppercase">Ticket Medio</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{formatCurrency(avgTicket)}</p>
+              <p className="text-xl font-bold text-gray-900 mt-1">{formatCurrency(avgTicket)}</p>
             </div>
-            <div className="bg-white rounded-xl border p-5">
+            <div className="bg-white rounded-xl border p-4">
               <p className="text-xs text-gray-500 font-medium uppercase">Clientes</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{totalCustomers}</p>
+              <p className="text-xl font-bold text-gray-900 mt-1">{totalCustomers}</p>
             </div>
-            <div className="bg-white rounded-xl border p-5">
+            <div className="bg-white rounded-xl border p-4">
               <p className="text-xs text-gray-500 font-medium uppercase">Cancelamentos</p>
-              <p className={`text-2xl font-bold mt-1 ${totalCancelled > 0 ? "text-red-600" : "text-green-600"}`}>
-                {totalOrders > 0 ? ((totalCancelled / (totalOrders + totalCancelled)) * 100).toFixed(1) : "0"}%
+              <p className={`text-xl font-bold mt-1 ${totalCancelled > 0 ? "text-red-600" : "text-green-600"}`}>
+                {totalCancelled} ({totalOrders > 0 ? ((totalCancelled / (totalOrders + totalCancelled)) * 100).toFixed(1) : "0"}%)
               </p>
             </div>
           </div>
@@ -175,20 +210,22 @@ export default function DashboardPage() {
                   </div>
                   <div className="space-y-1 text-sm text-gray-600">
                     <div className="flex justify-between">
-                      <span>Pedidos validos</span>
-                      <span className="font-medium">{data.orders}</span>
+                      <span>Pedidos</span>
+                      <span className="font-medium">{data.orders} {data.cancelled > 0 && <span className="text-red-400">({data.cancelled} canc.)</span>}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Cancelados</span>
-                      <span className={data.cancelled > 0 ? "text-red-500 font-medium" : ""}>{data.cancelled}</span>
+                      <span>Imposto ({taxRate}%)</span>
+                      <span className="text-red-500 font-medium">-{formatCurrency(data.tax)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Clientes</span>
-                      <span className="font-medium">{data.customers}</span>
+                      <span>Tarifas+Frete ({feeRates[platform] || 16}%)</span>
+                      <span className="text-red-500 font-medium">-{formatCurrency(data.fees)}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Ticket medio</span>
-                      <span className="font-medium">{formatCurrency(data.orders > 0 ? data.sales / data.orders : 0)}</span>
+                    <div className="flex justify-between font-semibold">
+                      <span>Margem est.</span>
+                      <span className={data.margin >= 0 ? "text-green-600" : "text-red-600"}>
+                        {formatCurrency(data.margin)} ({data.sales > 0 ? ((data.margin / data.sales) * 100).toFixed(0) : 0}%)
+                      </span>
                     </div>
                   </div>
                   <div className="mt-2 pt-2 border-t border-gray-200 text-xs text-gray-400">
